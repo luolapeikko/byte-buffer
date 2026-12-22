@@ -5,59 +5,64 @@ const SizeMap = {
 	LONG: 8,
 	FLOAT: 4,
 	DOUBLE: 8,
-};
+} as const;
 
 /**
  * Java style ByteBuffer implementation in TypeScript
  */
 export class ByteBuffer {
-	private _buffer: Buffer;
-	private _position = 0;
+	#buffer: Buffer;
+	#position = 0;
 
 	public constructor(size: number) {
-		this._buffer = Buffer.alloc(size);
+		this.#buffer = Buffer.alloc(size);
 	}
 
 	public get(index?: number): number {
-		if (index) {
-			return this._buffer[index];
-		} else {
-			return this._buffer[this._position++];
+		if (index !== undefined) {
+			return this.#buffer[index];
 		}
+		const data = this.#buffer[this.#position];
+		this.#position += SizeMap.BYTE;
+		return data;
 	}
 
 	public getChar(index?: number): string {
-		return String.fromCharCode(this.get(index));
+		return String.fromCodePoint(this.get(index));
 	}
 
 	public getShort(index?: number): number {
 		const pos = this.getPos(index);
 		const {byteSize} = this.assertCapacity(SizeMap.SHORT, pos);
-		return this._buffer.subarray(pos, pos + byteSize).readInt16BE();
+		return this.#buffer.subarray(pos, pos + byteSize).readInt16BE();
 	}
 
 	public set(value: number, index?: number): void {
 		const {position} = this.assertCapacity(SizeMap.BYTE, this.getPos(index));
-		this._buffer[position] = value;
+		this.#buffer[position] = value;
 	}
 
 	public putChar(value: string, index?: number): void {
-		this.set(value.charCodeAt(0), this.getPos(index));
+		const codePoint = value.codePointAt(0);
+		if (codePoint === undefined) {
+			throw new Error('Invalid character');
+		}
+		this.set(codePoint, this.getPos(index));
 	}
 
 	public rewind(): void {
-		this._position = 0;
+		this.#position = 0;
 	}
 
 	/**
-	 * get remaining byte count
+	 * Get remaining byte count
 	 */
 	public remaining(): number {
-		return this._buffer.length - this._position;
+		return this.#buffer.length - this.#position;
 	}
 
 	/**
-	 * check if there are remaining bytes
+	 * Check if there are remaining bytes
 	 * @returns
 	 */
 	public hasRemaining(): boolean {
@@ -65,36 +70,36 @@ export class ByteBuffer {
 	}
 
 	public capacity(): number {
-		return this._buffer.length;
+		return this.#buffer.length;
 	}
 
 	public clear(): void {
-		this._position = 0;
-		this._buffer.fill(0);
+		this.#position = 0;
+		this.#buffer.fill(0);
 	}
 
 	public position(position?: number): number {
-		if (position) {
-			this._position = this.assertPosition(position);
+		if (position !== undefined) {
+			this.#position = this.assertPosition(position);
 		}
-		return this._position;
+		return this.#position;
 	}
 
 	private assertPosition(value: number): number {
-		if (value < 0 || value >= this._buffer.length) {
+		if (value < 0 || value >= this.#buffer.length) {
 			throw new Error('Index out of bounds');
 		}
 		return value;
 	}
 
 	private assertCapacity(byteSize: number, position: number): {byteSize: number; position: number} {
-		if (position + byteSize > this._buffer.length) {
+		if (position + byteSize > this.#buffer.length) {
 			throw new Error('Buffer overflow');
 		}
 		return {byteSize, position};
 	}
 
-	private getPos(index?: number) {
-		return index || this._position;
+	private getPos(index?: number): number {
+		return index ?? this.#position;
 	}
 }

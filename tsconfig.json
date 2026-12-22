@@ -1,13 +1,8 @@
 {
+  "extends": "@tsconfig/node24/tsconfig.json",
   "compilerOptions": {
-    "module": "preserve",
-    "target": "es2017",
-    "lib": ["es2017"],
     "rootDir": "./src",
     "outDir": "./dist",
-    "moduleResolution": "bundler",
-    "sourceRoot": "./src",
-    "types": ["node"],
     "sourceMap": true,
     "strict": true,
     "declaration": true,
